@@ -13,7 +13,7 @@ body{
     display: flex;
     flex-direction: column;
     font-size: 60%;  
-    font-family: zen-maru-gothic-regular, "Zen Maru Gothic", sans-serif; 
+    font-family: zen-maru-gothic-regular, "Zen Maru Gothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic Medium", "Yu Gothic", Meiryo, sans-serif; 
 }
 
 .containers{
@@ -35,7 +35,10 @@ body{
     user-select: none;
 }
 #homebutton{
-    font-size: max(1.5vh, 20px);
+    width: auto;
+    min-height: fit-content;
+    height: 7vh;
+    font-size: max(0.5em, 16px);
     margin-top: 0;
     font-family: "Yu Mincho", "YuMincho";
     font-weight: bold;
@@ -44,12 +47,13 @@ body{
     user-select: none;
     background-color: rgb(190, 190, 190);
     background-size: cover;
-    border-bottom: 1px solid black;
+    border-bottom: 2px inset #333;
     position: sticky;
     top: 0;
     z-index: 1000;
     display: flex;
     flex-direction: row;
+    line-height: 1.2;
 }
 #title{
     margin: auto;
@@ -108,8 +112,15 @@ body{
     font-size: max(8vh, 80px);
     letter-spacing: 1vh;
 }
-.flex{
+.test-option{
+    margin-top: 0.5vh;
+    margin-left: 1vw;
     display: flex;
+}
+.toggle-option{
+    display: flex;
+    max-width: 400px;
+    width: max(30vw,240px);
 }
 .option{
     width: 40vw;
@@ -175,15 +186,65 @@ body{
     margin-top: 0.5em;
     font-size: 1vh;
 }
-.input{
+input{
     width: 3vh;
     height: 3.5vh;
+    font-size: 16px;
+    
 }
-.input:checked {
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: none;
+    padding: 8px 16px;
+    border: 1px solid #ccc;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input:checked {
     accent-color: rgb(75, 155, 155);
 }
-.input:hover {
+input:hover {
     cursor: auto;
+}
+.toggle-button-1 {
+    display: inline-block;
+    position: relative;
+    margin-left: 1px;
+    width: 50px;
+    height: 25px;
+    border-radius: 25px;
+    background-color: #dddddd;
+    cursor: pointer;
+    transition: background-color .4s;
+}
+
+.toggle-button-1:has(:checked) {
+    background-color: #4bd865;
+}
+
+.toggle-button-1::after {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    box-shadow: 0 0 2.5px rgb(0 0 0 / 20%);
+    background-color: #fff;
+    content: '';
+    transition: left .4s;
+}
+
+.toggle-button-1:has(:checked)::after {
+    left: 25px;
+}
+
+.toggle-button-1 input {
+    display: none;
 }
 .start-btn{
     width: fit-content;
@@ -198,7 +259,8 @@ body{
     color: #333;
 }
 .range{
-    width: 80%;
+    width: fit-content;
+    min-width: 30%;
     margin: auto;
     display: flex;
     flex-direction: row;
@@ -226,8 +288,8 @@ body{
     align-items: center;
     font-size: max(1.5vh, 20px);
 }
-.select{
-    width: 90%;
+.range-select{
+    width: 75%;
     height: auto;
     font-size: max(1.5vh, 20px);
     border-radius: 5px;
@@ -241,9 +303,20 @@ body{
     margin-top: 0.5vh;
 }
 .range-input{
-    width: 30%;
-    font-size: 32px;
+    border-radius: 100vmax;
+    width: 6vh;
+    height: 3vh;
+    background-color: #cacaca;
+    color: #000000;
+    font-size: 3em;
 }
+.locked{
+    background-color: #444;
+}
+#end-word{
+    text-align: right;
+}
+
 .range-label{
     width: 90%;
     font-size: max(1.8vh, 20px);
@@ -253,7 +326,7 @@ body{
     margin: auto;
     margin-bottom: 0.4vh;
 }
-.label{
+.option-label{
     font-size: max(1.5vh, 20px);
     color: #333;
     user-select: none;
@@ -261,92 +334,151 @@ body{
     font-weight: bold;
     text-align: center;
     margin: auto;
-    margin-left: 0.5vw;
+    display: flex;
 }
 .progress-bar-container{
-    margin-top: max(1vh,10px); 
+    width: 100%;
+    min-width: 300px;
+    margin: auto;
+    display: flex;
     align-items: center;
+    gap: 5px;
+    padding: 0 1rem;
+    box-sizing: border-box;
 }
 .progress-bar{
     height : 1em;
     width : 0%;
     background-color : rgb(75, 155, 155);
-    border-radius: 0.75vh 0.75vh 0.75vh 0.75vh;
+    border-radius: 0.75vh;
 }
-.progress-bar-border{
+.progress-bar-background{
     height : 1em;
-    width : 87%;
+    width : 100%;
     background-color : #ccc;
-    border: 1px solid #333;
-    margin: auto;
-    margin-left: 0.3vw;
-    border-radius: 0.75vh 0.75vh 0.75vh 0.75vh;
+    border: none;
+    border-radius: 0.75vh;
 }
 #progress-bar-num{
     font-size: 150%;
     color: #fff;
-    text-align: center;
 }
 .progress-bar-num-background{
-    width: 8%;
+    width: fit-content;
     height: auto;
-    position: absolute;
+    padding: 0.1em 0.5em;
     background-color: rgb(180, 60, 60);
-    border-radius: 2vh 2vh 2vh 2vh;
-    right: 4%;
+    border-radius: 100vmax;
+    text-align: center;
 }
-.quiz-UI-container{
-    width: 90vw;
-    height: auto;
+#quiz-app{
+    width: min(1024px, 90vw);
     display: flex;
+    flex-direction: column;
+    gap: 1em;
+    padding: 1rem;
+    align-items: center;
+    justify-content: center;
+    margin: auto;
+    align-self: center;
+}
+.quiz-option-container{
+    user-select: none;
+    box-sizing: border-box;
+    width: 60%;
+    min-width: 300px;
+    min-height: fit-content;
+    max-height: 100px;
+    height: 10vh;
+    display: flex;
+    align-items: center;
     flex-direction: row;
     margin: auto;
-    margin-top: 2vh;
+    gap: 16px;
+    background-color: white;
+    border-bottom: 2px inset #000;
+    padding: 0 1rem;
+    border-radius: 100vmax;
 }
 .opt-btn{
-    width: max(6vw,2.5em,auto);
-    height: max(4vh,2.5em,auto);
-    font-size: 2.75em;
+    width: 0%;
+    height: auto;
+    font-size: 1.5em;
     margin-right: 1em;
     position: relative;
 }
 .hist-btn{
-    width: max(12vw,7em);
-    height: max(4vh,2.5em);
-    font-size: 2.75em;
-    margin-right: 1em;
+    width: 30%;
+    min-width: 4.5em;
+    height: fit-content;
+    min-height: 2em;
+    max-height: 50px;
+    font-size: 1.5em;
+}
+.red-button{
+    border-radius: 100vmax;
+    background-color: #b43c3c;
+    color: #fff;
+    border: none;
 }
 .quiz-container{
     height: fit-content;
-    width: 90%;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 300px;
     position: relative;
     display: flex;
     align-items: center;
     flex-direction: column;
-    gap: 1vh;
+    gap: 2em;
     margin: auto;
-    margin-top: 0;
+    margin-top: 1em;
+    padding: 1rem;
+    background-color: white;
+    border-radius: 4vh;
 }
 .question-text{
+    width: auto;
+    min-width: 70%;
+    height: auto;
     font-size: 4em;
     border: 3px solid #ccc;
-    border-radius: 2vh 2vh 2vh 2vh;
-    margin: auto;
-    padding: auto;
+    border-radius: 2vh;
+    padding: 0.5em;
+}
+#blank{
+    font-size: 3em;
 }
 .question-msg-text{
-    font-size: 4em;
+    height: fit-content;
+    width: 100%;
+    min-width: 300px;
+    font-size: 2.5em;
+    background-color: #0000000a;
+    padding: 1rem;
+    border-radius: 4vh;
+    gap: 3px;
+    margin: auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 }
-.question-obj{
-    width: 70vw;
-    height: max(5vh,3.1em);
-    font-size: 4em;
+.question-input{
+    width: 50%;
+    height: max(1em,5vh);
+    border: none;
+    background-color: #ccc;
+    border-radius: max(1vw,1.5vh);
+    text-align: center;
+    font-size: 3em;
+    font-family: "Hiragino Maru Gothic ProN", "Zen Maru Gothic", "M PLUS Rounded 1c", "BIZ UDPGothic", sans-serif;;
 }
 .question-submit{
     margin-top: 2vh;
-    width: 50vw;
-    height: max(5vh,3.1em);
-    font-size: 3em;
+    width: fit-content;
+    height: max(16px,3em);
+    padding: 0 1em;
+    font-size: 1.5em;
 }
 .four-option-container{
     display: flex;
@@ -357,9 +489,13 @@ body{
     height: auto;
     user-select: none;
     position: relative;
+    align-items: center;
 }
 .four-option{
-    font-size: 6em;
+    width: 70%;
+    height: fit-content;
+    padding: 1%;
+    font-size: 3em;
 }
 #hider{
     position: absolute;
@@ -370,6 +506,7 @@ body{
     z-index: 1;
 }
 .overlay{
+    box-sizing: border-box;
     position: fixed;
     visibility: hidden;
     opacity: 0;
@@ -377,35 +514,39 @@ body{
     width: 100%;
     height: 100%;
     align-items: center;
+    justify-content: center;
     background: rgba(0,0,0,0.6);
     transition: all 0.5s ease-out;
+    padding: 1rem;
 }
 .overlay.overlay_on{
     visibility: visible;
     opacity: 1;
 }
 .overlay-inner{
-    position: relative;
-    width: 60%;
-    height: 40%;
-    margin: auto;
+    width: 80%;
+    height: 70%;
+    box-sizing: border-box;
     padding:10px 60px;
     background-color:#FFF;
+    margin: auto;
     text-align:center;
     display: flex;
     flex-direction: column;
     gap: 16px;
     overflow-y: auto;
+    scrollbar-width: none;
+    border-radius: 50px;
 }
 .overlay-inner-message{
-    margin: auto;
-    margin-top: 5%;
-    margin-bottom: 5%;
     width: 60%;
-    height: auto;
+    height: fit-content;
     background-color: #FFF;
     font-size: 3em;
     text-align: center;
+    margin: auto;
+    border-radius: 20px;
+    border-bottom: #333 inset 3px;
 }
 
 .history-card {
@@ -444,10 +585,6 @@ body{
 }
 .flex{
     display: flex;
-}
-.column{
-    display: flex;
-    flex-direction: column;
 }
 
 .arrow{
@@ -500,6 +637,50 @@ body{
   }
 }
     
+#answerResult {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    font-weight: bold;
+    z-index: 9999;
+    user-select: none;
+    pointer-events: none;
+}
+
+#answerResult .mark {
+    font-size: 64px;
+    line-height: 1.2;
+}
+
+#answerResult .message {
+    font-size: 24px;
+}
+
+#answerResult.correct {
+    color: red;
+}
+
+#answerResult.incorrect {
+    color: blue;
+}
+
+#answerResult.show {
+    display: flex;
+    animation: fadeOut 3s forwards;
+}
+
+@keyframes fadeOut {
+    0%, 60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
 .hidden {
   display: none;
 }

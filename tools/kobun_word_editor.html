@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>古文単語データエディタ</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--panel:#fff;--ink:#20242b;--muted:#687181;--line:#dfe3e9;--accent:#315fce;--accent-soft:#edf2ff;--danger:#b42318;--ok:#16794b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#17243b;color:#fff;padding:22px max(20px,calc((100vw - 1100px)/2))}
+header h1{font-size:22px;margin:0 0 4px}
+header p{margin:0;color:#c8d2e2;font-size:13px}
+main{max-width:1100px;margin:22px auto;padding:0 18px 50px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #18243b08}
+h2{font-size:17px;margin:0 0 14px}
+h3{font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+label{font-size:13px;font-weight:650}
+input,select,textarea{font:inherit;color:inherit;border:1px solid #cbd2dc;border-radius:7px;padding:9px 10px;background:#fff;width:100%;min-width:0}
+textarea{resize:vertical;min-height:76px}
+input:focus,select:focus,textarea:focus{outline:2px solid #b8c9ff;border-color:var(--accent)}
+.hint,.muted{font-size:12px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.file-button{border:1px solid var(--line);border-radius:7px;padding:8px 12px;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+button:hover,.file-button:hover{background:#f1f4f8}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{background:#244eaf}
+button.danger{color:var(--danger);border-color:#f0c7c3}
+button.small{padding:5px 9px;font-size:12px}
+.item{border:1px solid var(--line);border-radius:9px;padding:13px;margin:10px 0;background:#fcfcfd}
+.item-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.item-head strong{font-size:14px}
+.answer-box{margin-top:10px;padding:10px;background:var(--accent-soft);border-radius:8px}
+.answer-box textarea{min-height:86px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.preview{position:sticky;top:14px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5edf8;border-radius:8px;padding:14px;max-height:65vh;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.status{font-size:12px;min-height:18px;margin-top:8px;color:var(--ok)}
+.error{color:var(--danger)}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+@media(max-width:850px){main{grid-template-columns:1fr}.preview{position:static}pre{max-height:420px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}header{padding:18px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>古文単語データエディタ</h1>
+  <p>フォーム入力から単語データJSONを生成します。入力内容はこのブラウザに自動保存されます。</p>
+</header>
+<main>
+<section>
+  <div class="panel">
+    <h2>基本情報</h2>
+    <div class="grid">
+      <div class="field"><label for="number">単語番号 *</label><input id="number" type="text" inputmode="numeric" placeholder="例：125"></div>
+      <div class="field"><label for="variant">variant</label><input id="variant" placeholder="A / B（なければ空欄）"></div>
+      <div class="field"><label for="word">単語 *</label><input id="word" placeholder="例：見る"></div>
+      <div class="field"><label for="reading">読み *</label><input id="reading" placeholder="例：みる"></div>
+      <div class="field"><label for="chapter">章</label>
+        <select id="chapter"><option value="">該当なし・未分類</option><option value="1">第一章</option><option value="2">第二章</option><option value="3">敬語の章</option></select>
+      </div>
+      <div class="field"><label for="entryType">データ種別</label>
+        <select id="entryType"><option value="word">単語</option><option value="idiom">慣用句</option></select>
+      </div>
+      <div class="field"><label for="category">品詞</label>
+        <select id="category"><option value="">選択してください</option><option>動詞</option><option>形容詞</option><option>形容動詞</option><option>名詞</option><option>副詞</option><option>連語</option><option>その他</option></select>
+      </div>
+      <div class="field"><label for="conjugation">活用・分類</label><input id="conjugation" placeholder="例：マ行上一段"></div>
+      <div class="field"><label for="isHonorific">敬語表現かどうか</label><select id="isHonorific"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select><span class="hint">敬語の章に属するかどうかとは独立して設定できます。判定できない場合は「未確認」にします。</span></div>
+    </div>
+    <div class="hint" style="margin-top:9px">IDは新規作成時にUUID v4を自動発行します。既存JSONを読み込んだ場合は元のIDを維持します。</div>
+  </div>
+
+  <div class="panel">
+    <h2>意味</h2>
+    <div class="hint">意味本文を入力すると解答候補を自動生成します。候補は後から自由に編集できます。</div>
+    <div id="meanings"></div>
+    <button type="button" class="primary" id="addMeaning">＋ 意味を追加</button>
+  </div>
+
+  <div class="panel">
+    <h2>例文</h2>
+    <div class="hint">穴埋めにしたい箇所は全角アンダーバー <code>＿...＿</code> で囲みます。JSON出力時に <code>"..."</code> に変換します。</div>
+    <div id="examples"></div>
+    <button type="button" class="primary" id="addExample">＋ 例文を追加</button>
+  </div>
+
+  <div class="panel">
+    <h2>その他</h2>
+    <div class="field">
+      <label for="tips">単語の豆知識（tips）</label>
+      <textarea id="tips" placeholder="単語自体の解説"></textarea>
+    </div>
+    <hr>
+    <div class="field">
+      <label for="related">関連語の単語番号</label>
+      <input id="related" placeholder="例：7001, 7002">
+      <span class="hint">カンマ、読点、空白、改行で区切って入力できます。出力は数値の配列です。</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>データ操作</h2>
+    <div class="toolbar">
+      <button id="newEntry">新規作成</button>
+      <label class="file-button" for="importFile">JSONを読み込む</label>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <button id="copyJson" class="primary">JSONをコピー</button>
+      <button id="downloadJson">JSONをダウンロード</button>
+    </div>
+    <div id="status" class="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<aside class="preview">
+  <div class="panel">
+    <h2>JSONプレビュー</h2>
+    <div class="hint">フォームの変更に合わせて更新されます。</div>
+    <pre id="jsonPreview"></pre>
+    <div id="validation" class="status"></div>
+  </div>
+</aside>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { id: crypto.randomUUID(), meanings: [], examples: [] };
+  let suppressSave = false;
+
+  function setStatus(message, error = false) {
+    $("status").textContent = message;
+    $("status").className = error ? "status error" : "status";
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  // 全角数字（０〜９）を半角数字（0〜9）に統一する。
+  function normalizeDigits(value) {
+    return String(value ?? "").replace(/[０-９]/g, digit =>
+      String.fromCharCode(digit.charCodeAt(0) - 0xFEE0)
+    );
+  }
+
+  function normalizeInputValue(input) {
+    const normalized = normalizeDigits(input.value);
+    if (input.value !== normalized) input.value = normalized;
+  }
+
+  // 意味本文から解答候補を作る。
+  // ・で候補を分け、〔...〕と〈...〉は注釈として除外。
+  // （...）/ (...) は省略可能な語句として「あり・なし」の両方を作る。
+  function generateAnswers(text) {
+    const withoutNotes = String(text ?? "")
+      .replace(/〔[^〕]*〕/g, "")
+      .replace(/〈[^〉]*〉/g, "")
+      .replace(/\[[^\]]*\]/g, "");
+    const pieces = withoutNotes.split(/[・･]/).map(s => s.trim()).filter(Boolean);
+    const answers = new Set();
+
+    for (const piece of pieces) {
+      let variants = [piece];
+      // 任意括弧を展開。複数箇所にも対応するが、候補数の爆発を避ける。
+      const optionalPattern = /（([^（）]*)）|\(([^()]*)\)/;
+      let match;
+      while ((match = optionalPattern.exec(variants[0])) && variants.length < 16) {
+        const inner = match[1] ?? match[2] ?? "";
+        const next = [];
+        for (const v of variants) {
+          const m = optionalPattern.exec(v);
+          if (!m) { next.push(v); continue; }
+          const content = m[1] ?? m[2] ?? "";
+          const full = v.slice(0, m.index) + content + v.slice(m.index + m[0].length);
+          const omitted = v.slice(0, m.index) + v.slice(m.index + m[0].length);
+          next.push(full, omitted);
+        }
+        variants = [...new Set(next)];
+      }
+      variants.forEach(v => {
+        const cleaned = v.replace(/[（）()]/g, "").trim();
+        if (cleaned) answers.add(cleaned);
+      });
+    }
+    return [...answers];
+  }
+
+  function addMeaning(data = {}) {
+    const index = state.meanings.length;
+    const item = {
+      order: Number.isInteger(data.order) ? data.order : index + 1,
+      text: data.text ?? "",
+      acceptedAnswers: Array.isArray(data.acceptedAnswers) ? [...data.acceptedAnswers] : []
+    };
+    state.meanings.push(item);
+    renderMeanings();
+    update();
+  }
+
+  function renderMeanings() {
+    const root = $("meanings");
+    root.innerHTML = "";
+    state.meanings.forEach((m, i) => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="item-head"><strong>意味 ${i + 1}</strong><button type="button" class="small danger" data-remove="${i}">削除</button></div>
+        <div class="grid">
+          <div class="field"><label>表示順</label><input type="text" inputmode="numeric" data-meaning-order="${i}" value="${escapeHtml(m.order)}"></div>
+          <div class="field"><label>意味本文</label><textarea data-meaning-text="${i}" placeholder="例：（男女の）関係を結ぶ・結婚する">${escapeHtml(m.text)}</textarea></div>
+        </div>
+        <div class="answer-box">
+          <div class="item-head"><strong>許容する解答（1行に1候補）</strong><button type="button" class="small" data-generate="${i}">本文から再生成</button></div>
+          <textarea data-answers="${i}" placeholder="解答候補を1行ずつ入力">${escapeHtml(m.acceptedAnswers.join("\n"))}</textarea>
+          <div class="hint">自動生成後もここを直接編集できます。再生成すると現在の候補は置き換わります。</div>
+        </div>`;
+      root.appendChild(el);
+    });
+    root.querySelectorAll("[data-remove]").forEach(btn => btn.addEventListener("click", () => {
+      state.meanings.splice(Number(btn.dataset.remove), 1);
+      state.meanings.forEach((m,i) => m.order = i + 1);
+      renderMeanings(); update();
+    }));
+    root.querySelectorAll("[data-meaning-order]").forEach(input => input.addEventListener("input", () => {
+      normalizeInputValue(input);
+      state.meanings[+input.dataset.meaningOrder].order = input.value === "" ? null : Number(input.value);
+      update();
+    }));
+    root.querySelectorAll("[data-meaning-text]").forEach(input => input.addEventListener("input", () => {
+      const i = +input.dataset.meaningText;
+      state.meanings[i].text = input.value;
+      update();
+    }));
+    root.querySelectorAll("[data-answers]").forEach(input => input.addEventListener("input", () => {
+      state.meanings[+input.dataset.answers].acceptedAnswers = input.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      update();
+    }));
+    root.querySelectorAll("[data-generate]").forEach(btn => btn.addEventListener("click", () => {
+      const i = +btn.dataset.generate;
+      state.meanings[i].acceptedAnswers = generateAnswers(state.meanings[i].text);
+      renderMeanings(); update();
+    }));
+  }
+
+  function addExample(data = {}) {
+    state.examples.push({
+      meaningOrders: Array.isArray(data.meaningOrders) ? [...data.meaningOrders] : [],
+      originalText: data.originalText ?? "",
+      translation: data.translation ?? "",
+      explanation: data.explanation ?? "",
+      blanks: Array.isArray(data.blanks) ? data.blanks.map(b => ({
+        order: b.order ?? 1,
+        acceptedAnswers: Array.isArray(b.acceptedAnswers) ? [...b.acceptedAnswers] : []
+      })) : [],
+      translationBlanks: Array.isArray(data.translationBlanks) ? data.translationBlanks.map(b => ({
+        order: b.order ?? 1,
+        acceptedAnswers: Array.isArray(b.acceptedAnswers) ? [...b.acceptedAnswers] : []
+      })) : []
+    });
+    renderExamples(); update();
+  }
+
+  function renderExamples() {
+    const root = $("examples");
+    root.innerHTML = "";
+    state.examples.forEach((ex,i) => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="item-head"><strong>例文 ${i+1}</strong><button type="button" class="small danger" data-example-remove="${i}">削除</button></div>
+        <div class="field"><label>対応する意味番号</label><input inputmode="numeric" data-example-meanings="${i}" value="${escapeHtml(ex.meaningOrders.join(", "))}" placeholder="例：1 または 1, 2"><span class="hint">複数の意味に対応する場合はカンマ区切りで入力します。</span></div>
+        <div class="field" style="margin-top:9px"><label>原文</label><textarea data-example-origin="${i}" placeholder="穴埋め箇所は ＿...＿ で囲む">${escapeHtml(ex.originalText)}</textarea><span class="hint">例：＿見る（=会う）＿人の顔を＿見る＿。括弧内の = 以降も別解として登録します。</span></div>
+        <div class="field" style="margin-top:9px"><label>現代語訳</label><textarea data-example-translation="${i}" placeholder="穴埋め箇所は ＿...＿ で囲む">${escapeHtml(ex.translation)}</textarea><span class="hint">現代語訳側も ＿...＿ で囲むと、translationBlanks として別に登録します。例：月を＿見る（=眺める）＿。</span></div>
+        <div class="field" style="margin-top:9px"><label>解説</label><textarea data-example-explanation="${i}">${escapeHtml(ex.explanation)}</textarea></div>`;
+      root.appendChild(el);
+    });
+    root.querySelectorAll("[data-example-remove]").forEach(btn => btn.addEventListener("click", () => {
+      state.examples.splice(+btn.dataset.exampleRemove,1); renderExamples(); update();
+    }));
+    root.querySelectorAll("[data-example-meanings]").forEach(input => input.addEventListener("input", () => {
+      normalizeInputValue(input);
+      const i = +input.dataset.exampleMeanings;
+      state.examples[i].meaningOrders = input.value.split(/[,、，\s]+/).filter(Boolean).map(Number).filter(Number.isInteger);
+      update();
+    }));
+    [["origin","originalText"],["translation","translation"],["explanation","explanation"]].forEach(([key,prop]) => {
+      root.querySelectorAll(`[data-example-${key}]`).forEach(input => input.addEventListener("input", () => {
+        state.examples[+input.dataset[`example${key[0].toUpperCase()}${key.slice(1)}`]][prop] = input.value;
+        update();
+      }));
+    });
+  }
+
+  // ＿...＿を穴埋めとして解析し、括弧内の「=」以降を別解にする。
+  // 例：＿見る（=会う）＿ → originalText: "見る（=会う）", acceptedAnswers: ["見る", "会う"]
+  function parseExampleText(text) {
+    const blanks = [];
+    const originalText = String(text ?? "").replace(/＿([^＿]+)＿/g, (_match, content) => {
+      const alternateMatch = content.match(/^(.*?)[（(]=([^）)]*)[）)]$/);
+      let acceptedAnswers;
+      if (alternateMatch) {
+        const primary = alternateMatch[1].trim();
+        const alternatives = alternateMatch[2].split(/[=／/]/).map(value => value.trim()).filter(Boolean);
+        acceptedAnswers = [...new Set([primary, ...alternatives].filter(Boolean))];
+      } else {
+        acceptedAnswers = [content.trim()].filter(Boolean);
+      }
+      blanks.push({ order: blanks.length + 1, acceptedAnswers });
+      return `"${content}"`;
+    });
+    return { originalText, blanks };
+  }
+
+  function toExportData(data) {
+    return {
+      ...data,
+      exampleSentences: data.exampleSentences.map(example => {
+        const parsedOriginal = parseExampleText(example.originalText);
+        const parsedTranslation = parseExampleText(example.translation);
+        return {
+          ...example,
+          originalText: parsedOriginal.originalText,
+          blanks: parsedOriginal.blanks.length ? parsedOriginal.blanks : (example.blanks ?? []),
+          translation: parsedTranslation.originalText,
+          translationBlanks: parsedTranslation.blanks.length ? parsedTranslation.blanks : (example.translationBlanks ?? [])
+        };
+      })
+    };
+  }
+
+  // 単語番号から章・品詞・慣用句・敬語属性を推定する。
+  // この辞書は提示された範囲表をそのまま反映。範囲外は自動分類しない。
+  function inferMetadata(number) {
+    const n = Number(number);
+    if (!Number.isInteger(n)) return null;
+    const ranges = [
+      {min:1,max:38,chapter:1,category:"動詞"},
+      {min:39,max:82,chapter:1,category:"形容詞"},
+      {min:83,max:96,chapter:1,category:"形容動詞"},
+      {min:97,max:127,chapter:1,category:"名詞"},
+      {min:128,max:163,chapter:1,category:"副詞"},
+      {min:164,max:192,chapter:2,category:"動詞"},
+      {min:193,max:228,chapter:2,category:"形容詞"},
+      {min:229,max:241,chapter:2,category:"形容動詞"},
+      {min:242,max:278,chapter:2,category:"名詞"},
+      {min:279,max:289,chapter:2,category:"副詞"},
+      {min:290,max:315,chapter:3,category:"動詞",isHonorific:true}
+    ];
+    if (n >= 316 && n <= 379) return {chapter:"", category:"", entryType:"idiom", isHonorific:false};
+    const found = ranges.find(r => n >= r.min && n <= r.max);
+    return found ? {chapter:String(found.chapter), category:found.category, entryType:"word", isHonorific:!!found.isHonorific} : null;
+  }
+
+  function applyInferredMetadata(number) {
+    const inferred = inferMetadata(number);
+    if (!inferred) return;
+    $("chapter").value = inferred.chapter;
+    $("category").value = inferred.category;
+    $("entryType").value = inferred.entryType;
+    $("isHonorific").value = String(inferred.isHonorific);
+  }
+
+  function collect() {
+    const numberValue = $("number").value.trim();
+    const variantValue = $("variant").value.trim();
+    const relatedRaw = $("related").value;
+    const relatedWords = relatedRaw.split(/[,\s、，]+/).filter(Boolean).map(v => Number(v));
+    return {
+      id: state.id,
+      number: numberValue === "" ? null : Number(numberValue),
+      word: $("word").value,
+      reading: $("reading").value,
+      variant: variantValue === "" ? null : variantValue,
+      chapter: $("chapter").value === "" ? null : Number($("chapter").value),
+      type: $("entryType").value,
+      isHonorific: $("isHonorific").value === "" ? null : $("isHonorific").value === "true",
+      partOfSpeech: {
+        category: $("category").value,
+        conjugation: $("conjugation").value
+      },
+      meanings: state.meanings.map(m => ({
+        order: Number(m.order),
+        text: m.text,
+        acceptedAnswers: [...m.acceptedAnswers]
+      })),
+      exampleSentences: state.examples.map(e => ({
+        meaningOrders: [...e.meaningOrders],
+        originalText: e.originalText,
+        translation: e.translation,
+        explanation: e.explanation,
+        blanks: [...e.blanks],
+        translationBlanks: [...e.translationBlanks]
+      })),
+      tips: $("tips").value,
+      relatedWords
+    };
+  }
+
+  function validate(data) {
+    const errors = [];
+    if (!Number.isInteger(data.number) || data.number < 0) errors.push("単語番号を整数で入力してください。");
+    if (!data.word.trim()) errors.push("単語が未入力です。");
+    if (!data.reading.trim()) errors.push("読みが未入力です。");
+    if (data.relatedWords.some(n => !Number.isInteger(n))) errors.push("関連語は整数の単語番号で入力してください。");
+    if (data.meanings.some(m => !Number.isInteger(m.order) || m.order < 1)) errors.push("意味の表示順は1以上の整数にしてください。");
+    const meaningOrders = new Set(data.meanings.map(m => m.order));
+    data.exampleSentences.forEach((example, i) => {
+      if (example.meaningOrders.some(order => !Number.isInteger(order) || order < 1)) errors.push(`例文${i + 1}の意味番号は1以上の整数にしてください。`);
+      if (example.meaningOrders.some(order => !meaningOrders.has(order))) errors.push(`例文${i + 1}の対応する意味番号に、存在しない番号が含まれています。`);
+    });
+    return errors;
+  }
+
+  function update() {
+    const data = collect();
+    $("jsonPreview").textContent = JSON.stringify(toExportData(data), null, 2);
+    const errors = validate(data);
+    $("validation").textContent = errors.length ? errors.join(" / ") : "入力チェック：問題ありません";
+    $("validation").className = errors.length ? "status error" : "status";
+    try { localStorage.setItem("kobunEditorDraft", JSON.stringify({data, form:{
+      number:$("number").value, variant:$("variant").value, word:$("word").value, reading:$("reading").value,
+      chapter:$("chapter").value, entryType:$("entryType").value, isHonorific:$("isHonorific").value,
+      category:$("category").value, conjugation:$("conjugation").value, tips:$("tips").value, related:$("related").value
+    }})); } catch {}
+  }
+
+  function fill(data) {
+    state.id = data.id || crypto.randomUUID();
+    $("number").value = data.number ?? "";
+    const inferred = inferMetadata(data.number);
+    $("chapter").value = data.chapter !== undefined ? (data.chapter ?? "") : (inferred?.chapter ?? "");
+    $("entryType").value = data.type ?? inferred?.entryType ?? "word";
+    $("isHonorific").value = data.isHonorific === true ? "true" : data.isHonorific === false ? "false" : inferred?.isHonorific !== undefined ? String(inferred.isHonorific) : "";
+    $("variant").value = data.variant ?? "";
+    $("word").value = data.word ?? "";
+    $("reading").value = data.reading ?? "";
+    $("category").value = data.partOfSpeech?.category || inferred?.category || "";
+    $("conjugation").value = data.partOfSpeech?.conjugation ?? "";
+    $("tips").value = data.tips ?? "";
+    $("related").value = Array.isArray(data.relatedWords) ? data.relatedWords.join(", ") : "";
+    state.meanings = Array.isArray(data.meanings) ? data.meanings.map(m => ({
+      order: m.order ?? 1, text: m.text ?? "", acceptedAnswers: Array.isArray(m.acceptedAnswers) ? [...m.acceptedAnswers] : generateAnswers(m.text ?? "")
+    })) : [];
+    state.examples = Array.isArray(data.exampleSentences) ? data.exampleSentences.map(e => ({
+      meaningOrders: Array.isArray(e.meaningOrders) ? [...e.meaningOrders] : (Number.isInteger(e.meaningOrder) ? [e.meaningOrder] : []),
+      originalText:e.originalText ?? "", translation:e.translation ?? "", explanation:e.explanation ?? "",
+      blanks: Array.isArray(e.blanks) ? e.blanks.map(b => ({ order:b.order ?? 1, acceptedAnswers:Array.isArray(b.acceptedAnswers) ? [...b.acceptedAnswers] : [] })) : [],
+      translationBlanks: Array.isArray(e.translationBlanks) ? e.translationBlanks.map(b => ({ order:b.order ?? 1, acceptedAnswers:Array.isArray(b.acceptedAnswers) ? [...b.acceptedAnswers] : [] })) : []
+    })) : [];
+    renderMeanings(); renderExamples(); update();
+  }
+
+  ["number","variant","word","reading","chapter","entryType","category","conjugation","tips","related","isHonorific"].forEach(id => {
+    const eventName = id === "isHonorific" || id === "chapter" || id === "entryType" ? "change" : "input";
+    $(id).addEventListener(eventName, () => {
+      if (id === "number" || id === "related") normalizeInputValue($(id));
+      if (id === "number") applyInferredMetadata($("number").value);
+      update();
+    });
+    if (eventName !== "change") $(id).addEventListener("change", () => {
+      if (id === "number" || id === "related") normalizeInputValue($(id));
+      if (id === "number") applyInferredMetadata($("number").value);
+      update();
+    });
+  });
+  $("addMeaning").addEventListener("click", () => addMeaning());
+  $("addExample").addEventListener("click", () => addExample());
+  $("newEntry").addEventListener("click", () => {
+    if (!confirm("現在の入力内容を破棄して新規作成しますか？")) return;
+    fill({id:crypto.randomUUID(), meanings:[], exampleSentences:[], relatedWords:[]});
+    setStatus("新しい単語データを作成しました。");
+  });
+  $("copyJson").addEventListener("click", async () => {
+    const data = collect(), errors = validate(data);
+    if (errors.length) { setStatus(errors.join(" / "), true); return; }
+    try { await navigator.clipboard.writeText(JSON.stringify(toExportData(data),null,2)); setStatus("JSONをクリップボードにコピーしました。"); }
+    catch { setStatus("コピーできませんでした。プレビューから手動でコピーしてください。", true); }
+  });
+  $("downloadJson").addEventListener("click", () => {
+    const data = collect(), errors = validate(data);
+    if (errors.length) { setStatus(errors.join(" / "), true); return; }
+    const blob = new Blob([JSON.stringify(toExportData(data),null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const suffix = data.variant ? `-${data.variant}` : "";
+    a.href = url; a.download = `word-${data.number}${suffix}.json`; a.click();
+    URL.revokeObjectURL(url); setStatus("JSONファイルをダウンロードしました。");
+  });
+  $("importFile").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      fill(data); setStatus("JSONを読み込みました。IDは元の値を維持しています。");
+    } catch { setStatus("JSONを読み込めませんでした。形式を確認してください。", true); }
+    event.target.value = "";
+  });
+
+  // 下書きを復元。既存の入力がある場合はブラウザ保存分を優先する。
+  try {
+    const saved = localStorage.getItem("kobunEditorDraft");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed?.data) fill(parsed.data);
+      else fill({id:crypto.randomUUID(),meanings:[],exampleSentences:[],relatedWords:[]});
+    } else {
+      fill({id:crypto.randomUUID(),meanings:[],exampleSentences:[],relatedWords:[]});
+    }
+  } catch {
+    fill({id:crypto.randomUUID(),meanings:[],exampleSentences:[],relatedWords:[]});
+  }
+})();
+</script>
+</body>
+</html>

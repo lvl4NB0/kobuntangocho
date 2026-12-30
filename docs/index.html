@@ -20,7 +20,7 @@
     <body>
         <div class="version">version beta</div>
             <div id="homebutton">
-                <img src="./images/home.png" id="home-icon">
+                <!--<img src="./images/home.png" id="home-icon"> -->
                 <div id="title">
                     古文単語３１５四訂版
                     <br>
@@ -42,18 +42,18 @@
                 <div class="preferences">
                     <label for="range-min , range-max" class="range-label">出題範囲<br>(1~53,290~379)</label>
                     <div class="range">
-                        <input type="number" required autocomplete="off" min="1" max="630" class="range-input input" id="range-min"/>
-                        <span class="range-label" style="font-size: 2vh;"> ~ </span>
-                        <input type="number" required autocomplete="off" min="1" max="630" class="range-input input" id="range-max"/>
+                        <input type="number" required autocomplete="off" inputmode="numeric" pattern="[0-9]*" min="1" max="630" class="range-input input" id="range-min"/>
+                        <span class="range-label" style="font-size: 2rem;"> ~ </span>
+                        <input type="number" required autocomplete="off" inputmode="numeric" pattern="[0-9]*" min="1" max="630" class="range-input input" id="range-max"/>
                     </div>
                     <div class="range preview-range">
                         <div id="start-word" style="width: 48%; margin-left: 1px;"></div>
-                        <span class="range-label" style="font-size: 2vh; position: absolute; left: 50%; transform: translateX(-50%);"> ~ </span>
-                        <div id="end-word" style="width: -48%; margin-right: 0px;"></div>
+                        <span class="range-label" style="font-size: 2rem; position: absolute; left: 50%; transform: translateX(-50%);"> ~ </span>
+                        <div id="end-word"></div>
                     </div>
-                    <details class="select">
-                        <summary>章と品詞で範囲を指定する（該当範囲の単語が未実装なので使えません）</summary>
-                        <div class="select">
+                    <details class="range-select">
+                        <summary>章と品詞で範囲を指定する</summary>
+                        <div class="range-select">
                             <label for="range-select-section">出題する範囲:</label>
                             <select name="range-fromSection" id="range-select-section" style="font-size: max(1.5vh, 20px);">
                                 <option value="">--選択</option>
@@ -76,22 +76,34 @@
                         </div>
                     </details>
                     <div style="width: fit-content; align-self: center;">
-                        <div class="flex" style="margin: auto; margin-top: 0.5vh;">
-                            <input type="checkbox" id="cb-shuffle" class="input" />
-                            <label for="cb-shuffle" class="label">出題順をシャッフル</label>
+                        <div class="toggle-option" style="margin: auto; margin-top: 0.5vh;">
+                            <label for="cb-shuffle" class="option-label">出題順をシャッフル</label>
+                            <label class="toggle-button-1">
+                                <input type="checkbox" id="cb-shuffle"  />
+                            </label>
                         </div>
-                        <div class="flex" style="margin: auto; margin-top: 0.5vh;">
-                            <input type="checkbox" id="cb-include-relation" class="input" checked />
-                            <label for="cb-shuffle" class="label">関連語を出題する</label>
+                        <div class="toggle-option" style="margin: auto; margin-top: 0.5vh;">
+                            <label for="cb-include-relation" class="option-label">関連語を出題する</label>
+                            <label class="toggle-button-1">
+                                <input type="checkbox" id="cb-include-relation"  checked />
+                            </label>
                         </div>
-                        <div class="flex" style="margin: auto; margin-top: 0.5vh;">
-                            <input type="checkbox" id="cb-gendaigo-to-kogo" class="input" />
-                            <label for="cb-shuffle" class="label">現代語→古語</label>
+                        <div class="toggle-option" style="margin: auto; margin-top: 0.5vh;">
+                            <label for="cb-include-all-synonym" class="option-label">同義語はすべて出題する</label>
+                            <label class="toggle-button-1">
+                                <input type="checkbox" id="cb-include-all-synonym"  checked />
+                            </label>
+                        </div>
+                        <div class="toggle-option" style="margin: auto; margin-top: 0.5vh;">
+                            <label for="cb-gendaigo-to-kogo" class="option-label">現代語→古語</label>
+                            <label class="toggle-button-1">
+                                <input type="checkbox" id="cb-gendaigo-to-kogo"  />
+                            </label>
                         </div>
                     </div>
                 </div>
-                <div class="flex">
-                    <div class="option" id="flashcard">
+                <div style="display: flex;">
+                    <div class="option" id="flashcard-config">
                         <div class="opt-txt">
                             <span class="opt-txt-H">単語カード</span>
                             <br>
@@ -99,21 +111,21 @@
                             <div class="border"></div>
                         </div>
                         <div class="preferences-checkbox">
-                            <div class="label" style="font-size: max(1.8vh, 24px);">オプション</div>
+                            <div class="option-label" style="font-size: max(1.8vh, 24px);">オプション</div>
                             <div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 1vw;">
-                                    <input type="checkbox" id="cb-except-known" class="input" />
-                                    <label for="cb-except-known" class="label">既知の単語を除外</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-except-known"  />
+                                    <label for="cb-except-known" class="option-label">既知の単語を除外</label>
                                 </div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 1vw;">
-                                    <input type="checkbox" id="cb-show-meaning-first" class="input" />
-                                    <label for="cb-show-meaning-first" class="label">意味を先に表示</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-show-meaning-first"  />
+                                    <label for="cb-show-meaning-first" class="option-label">意味を先に表示</label>
                                 </div>
                             </div>
                         </div>
-                        <button id="start-btn-flashcard" class="start-btn" disabled>未実装！！！</button>
+                        <button id="start-btn-flashcard" class="start-btn red-button" disabled>未実装！！！</button>
                     </div>
-                    <div class="option" id="card">
+                    <div class="option" id="quiz-config">
                         <div class="opt-txt">
                             <span class="opt-txt-H">クイズ</span>
                             <br>
@@ -122,38 +134,41 @@
                         </div>
                         <div class="preferences">
                             <div class="preferences-checkbox">
-                            <div class="label" style="font-size: max(1.8vh, 24px);">オプション(出題形式)</div>
+                            <div class="option-label" style="font-size: max(1.8vh, 24px);">オプション(出題形式)</div>
                             <div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 1vw;">
-                                    <input type="checkbox" id="cb-four-option" class="input" checked />
-                                    <label for="cb-four-option" class="label">4択問題</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-four-option" data-group="normal"  checked />
+                                    <label for="cb-four-option" class="option-label">4択問題</label>
                                 </div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 1vw;">
-                                    <input type="checkbox" id="cb-typing" class="input" />
-                                    <label for="cb-typing" class="label">タイピング問題</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-typing" data-group="normal"  />
+                                    <label for="cb-typing" class="option-label">タイピング問題</label>
                                 </div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 1vw;">
-                                    <input type="checkbox" id="cb-fill-four-option" class="input" />
-                                    <label for="cb-fill-four-option" class="label">穴埋め4択問題</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-fill-four-option" data-group="fill" />
+                                    <label for="cb-fill-four-option" class="option-label">穴埋め4択問題</label>
                                 </div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 1vw;">
-                                    <input type="checkbox" id="cb-fill-typing" class="input" />
-                                    <label for="cb-fill-typing" class="label">穴埋めタイピング問題</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-fill-typing" data-group="fill" />
+                                    <label for="cb-fill-typing" class="option-label">穴埋めタイピング問題</label>
                                 </div>
                             </div>
                             </div>
-                            <div class="select">
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 2vw;">
-                                    <input type="checkbox" id="cb-fill-highlight" class="input" checked disabled />
-                                    <label for="cb-fill-highlight" class="label">穴埋め問題で出題箇所を<br>ハイライトする</label>
+                            <div class="range-select">
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-fill-highlight"  checked disabled />
+                                    <label for="cb-fill-highlight" class="option-label">穴埋め問題で出題箇所を<br>ハイライトする</label>
                                 </div>
-                                <div class="flex" style="margin-top: 0.5vh; margin-left: 2vw;">
-                                    <input type="checkbox" id="cb-hide-option" class="input" />
-                                    <label for="cb-hide-option" class="label">最初は四択の選択肢を隠す</label>
+                                <div class="test-option">
+                                    <input type="checkbox" id="cb-hide-option"  />
+                                    <label for="cb-hide-option" class="option-label">最初は四択の選択肢を隠す</label>
                                 </div>
                             </div>
                         </div>
-                        <button id="start-btn-quiz" class="start-btn">スタート</button>
+                        <div style="display: flex; flex-direction: row; gap:0 30px">
+                            <button id="restart-btn-quiz" class="start-btn red-button">続きから</button>
+                            <button id="start-btn-quiz" class="start-btn red-button">スタート</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -167,47 +182,72 @@
                 </div>
                 <div id="quiz-history-overlay-inner" class="overlay-inner"></div>
             </div>
-            <div class="flex progress-bar-container">
-                <div class="progress-bar-border">
-                    <div id="progress-bar" class="progress-bar"></div>
+            <div id="quiz-app">
+                <div class="quiz-option-container">
+                    <div>
+                        <label class="toggle-button-1">
+                            <input type="checkbox" id="quiz-highlight" class="opt-btn"></input>
+                        </label>
+                        <div>出題部分を<br>ハイライト</div>
+                    </div>
+                    <div>
+                        <label class="toggle-button-1">
+                            <input type="checkbox" id="quiz-hide-option" class="opt-btn"></input>
+                        </label>
+                        <div>選択肢を<br>隠す</div>
+                    </div>
+                    <button id="quiz-history" class="hist-btn red-button" style="margin-left: auto;">履歴を見る</button>
                 </div>
-                <div class="progress-bar-num-background">
-                    <div id= "progress-bar-num"></div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-background">
+                        <div id="progress-bar" class="progress-bar"></div>
+                    </div>
+                    <div class="progress-bar-num-background">
+                        <div id="progress-bar-num" style="user-select: none;">1000/1000</div>
+                    </div>
                 </div>
-            </div>
-            <div class="column" >
-                <div class="quiz-UI-container">
-                    <button id="quiz-highlight" class="opt-btn">出題部分を<br>ハイライトする</button>
-                    <button id="quiz-hide-option" class="opt-btn">選択肢を<br>隠す</button>
-                    <button id="quiz-history" class="hist-btn" style="margin-left: auto;">履歴を見る</button>
-                </div>
-                <div class="quiz-container" style="transform: scale(0.8);">
-                    <div id="question" class="question-text">sampleText-id="question"</div>
-                    <div id="translation" class="question-text">sampleText-id="translation"</div>
+                <div class="quiz-container">
+                    <div id="answerResult"></div>
+                    <div id="question" class="question-text">question</div>
+                    <div id="blank" class="question-text">blank</div>
                     <!--四択用-->
                     <div id="four-option" class="four-option-container hidden">
-                        <div id="hider"></div>
-                        <button id="opt1" class="four-option">text</button>
-                        <button id="opt2" class="four-option">text</button>
-                        <button id="opt3" class="four-option">text</button>
-                        <button id="opt4" class="four-option">text</button>
-                        <button id="optIDK" class="four-option" style="margin-top: 3vh;">わからない</button>
+                        <div id="hider" class="hidden"></div>
+                        <button id="opt1" class="four-option red-button">text</button>
+                        <button id="opt2" class="four-option red-button">text</button>
+                        <button id="opt3" class="four-option red-button">text</button>
+                        <button id="opt4" class="four-option red-button">text</button>
+                        <button id="optIDK" class="four-option red-button" style="margin-top: 3vh; background-color: #ccc; color: black;">わからない</button>
                     </div>
                     <!--タイピング問題用-->
-                    <input id="answer-typing" class="question-obj" placeholder="意味を入力" autocomplete="off">
-                    <button id="check" class="question-submit">答え合わせ</button>
-
-                    <div id="result" class="question-msg-text">sampleText-id="result"</div>
+                    <div id="typing" class="quiz-container">
+                        <input id="answer-typing" class="question-input" placeholder="意味を入力" autocomplete="off">
+                        <button id="question-check" class="question-submit red-button">答え合わせ</button>
+                    </div>
+                </div>
+                <div id="result" class="question-msg-text">
+                    <details>
+                        <summary style="font-size: 2rem; user-select: none;" class="redH">解説</summary>
+                        <span id="question-explanation"></span>
+                    </details>
+                    <p style="user-select: none;">解答：</p><span id="correct">result</span>
+                    <button class="red-button" id="question-next" style="width: 20%; height: max(3em,5vh); align-self: center; margin-top: 1em;">次の問題へ</button>
                 </div>
             </div>
         </section>
+        <section id="flashcard"></section>
         <link rel="stylesheet" href="style.css">
         <script src = "./main.js" type="module"></script>
+        <script src = "./const.js" type="module"></script>
         <script src = "./quiz.js" type="module"></script>
         <script src = "./ui.js" type="module"></script>
+        <script src = "./range.js" type="module"></script>
         <script src = "./utils.js" type="module"></script>
-        <script src = "./const.js" type="module"></script>
+        <script src = "./home.js" type="module"></script>
         <script src = "./state.js" type="module"></script>
-        <script src = "./dev-env/flashcard.js" type="module"></script>
+        <script src = "./option.js" type="module"></script>
+        <!--<script src="./dist/bundle.js"></script>
+        
+        <script src = "./dev-env/flashcard.js" type="module"></script>-->
     </body>
 </html>

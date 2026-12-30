@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>古文単語JSON変換ツール</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--panel:#fff;--ink:#20242b;--muted:#687181;--line:#dfe3e9;--accent:#315fce;--accent-soft:#edf2ff;--danger:#b42318;--ok:#16794b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#17243b;color:#fff;padding:22px max(20px,calc((100vw - 1000px)/2))}header h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:#c8d2e2;font-size:13px}
+main{max-width:1000px;margin:22px auto;padding:0 18px 50px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #18243b08}
+h2{font-size:17px;margin:0 0 12px}.hint,.muted{font-size:12px;color:var(--muted)}label{font-size:13px;font-weight:650;display:block;margin-bottom:5px}
+input[type=file],textarea{font:inherit;color:inherit;border:1px solid #cbd2dc;border-radius:7px;padding:9px 10px;background:#fff;width:100%}
+textarea{resize:vertical;min-height:150px}button{border:1px solid var(--line);border-radius:7px;padding:9px 14px;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}button:hover{background:#f1f4f8}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.status{font-size:13px;margin-top:10px;white-space:pre-wrap}.ok{color:var(--ok)}.error{color:var(--danger)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.stat{padding:10px;background:#f5f7fa;border-radius:8px}.stat strong{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111827;color:#e5edf8;border-radius:8px;padding:14px;max-height:360px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.warning-list{margin:8px 0 0;padding-left:20px;font-size:13px}.warning-list li{margin:4px 0}
+@media(max-width:600px){header{padding:18px}main{padding:0 12px 35px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>古文単語JSON変換ツール</h1>
+  <p>既存の単語帳JSONを、新しいエディタ形式に変換します。単語番号が指定範囲に一致する場合、章・品詞・慣用句・敬語属性を自動補完します。処理はブラウザ内で完結します。</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>1. 変換元JSONを読み込む</h2>
+    <label for="file">JSONファイルを選択</label>
+    <input id="file" type="file" accept=".json,application/json">
+    <p class="hint">または、下の欄にJSONを直接貼り付けることもできます。処理はこのブラウザ内で完結し、外部には送信されません。</p>
+    <label for="source">JSONテキスト</label>
+    <textarea id="source" spellcheck="false" placeholder='[&#10;  { "id": 1, "word": "見る", ... }&#10;]'></textarea>
+    <div class="actions">
+      <button class="primary" id="convert">新形式に変換</button>
+      <button id="clear">クリア</button>
+    </div>
+    <div id="status" class="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="resultPanel" hidden>
+    <h2>2. 変換結果</h2>
+    <div id="stats" class="stats"></div>
+    <div id="warnings"></div>
+    <div class="actions">
+      <button class="primary" id="download">JSONをダウンロード</button>
+      <button id="copy">JSONをコピー</button>
+    </div>
+    <label for="output" style="margin-top:14px">変換後JSON（確認・編集可能）</label>
+    <textarea id="output" spellcheck="false" style="min-height:260px"></textarea>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+function createUuid() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map(v => v.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+
+// 現在のエディタと同じ解答候補生成ロジック
+function generateAnswers(text) {
+  const withoutNotes = String(text ?? "")
+    .replace(/〔[^〕]*〕/g, "")
+    .replace(/〈[^〉]*〉/g, "")
+    .replace(/\[[^\]]*\]/g, "");
+  const pieces = withoutNotes.split(/[・･]/).map(s => s.trim()).filter(Boolean);
+  const answers = new Set();
+
+  for (const piece of pieces) {
+    let variants = [piece];
+    const optionalPattern = /（([^（）]*)）|\(([^()]*)\)/;
+    while (optionalPattern.test(variants[0]) && variants.length < 16) {
+      const next = [];
+      for (const value of variants) {
+        const match = optionalPattern.exec(value);
+        if (!match) { next.push(value); continue; }
+        const content = match[1] ?? match[2] ?? "";
+        const full = value.slice(0, match.index) + content + value.slice(match.index + match[0].length);
+        const omitted = value.slice(0, match.index) + value.slice(match.index + match[0].length);
+        next.push(full, omitted);
+      }
+      variants = [...new Set(next)];
+    }
+    variants.forEach(value => {
+      const cleaned = value.replace(/[（）()]/g, "").trim();
+      if (cleaned) answers.add(cleaned);
+    });
+  }
+  return [...answers];
+}
+
+function parseBlankText(text) {
+  const blanks = [];
+  const originalText = String(text ?? "").replace(/＿([^＿]+)＿/g, (_match, content) => {
+    const alternateMatch = content.match(/^(.*?)[（(]=([^）)]*)[）)]$/);
+    let acceptedAnswers;
+    if (alternateMatch) {
+      const primary = alternateMatch[1].trim();
+      const alternatives = alternateMatch[2].split(/[=／/]/).map(value => value.trim()).filter(Boolean);
+      acceptedAnswers = [...new Set([primary, ...alternatives].filter(Boolean))];
+    } else {
+      acceptedAnswers = generateAnswers(content);
+    }
+    blanks.push({ order: blanks.length + 1, acceptedAnswers });
+    return `"${content}"`;
+  });
+  return { originalText, blanks };
+}
+
+function normalizeCategory(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (raw === "他動詞") return "動詞";
+  if (["動詞","形容詞","形容動詞","名詞","副詞","連語","その他"].includes(raw)) return raw;
+  if (raw === "連体詞") return "その他";
+  return "その他";
+}
+
+// 提示された RANGE_PARSE_DICTIONARY の番号範囲を分類情報へ変換する。
+function inferMetadataFromNumber(number) {
+  const n = Number(number);
+  if (!Number.isInteger(n)) return null;
+  const ranges = [
+    {min:1,max:38,chapter:1,category:"動詞"},
+    {min:39,max:82,chapter:1,category:"形容詞"},
+    {min:83,max:96,chapter:1,category:"形容動詞"},
+    {min:97,max:127,chapter:1,category:"名詞"},
+    {min:128,max:163,chapter:1,category:"副詞"},
+    {min:164,max:192,chapter:2,category:"動詞"},
+    {min:193,max:228,chapter:2,category:"形容詞"},
+    {min:229,max:241,chapter:2,category:"形容動詞"},
+    {min:242,max:278,chapter:2,category:"名詞"},
+    {min:279,max:289,chapter:2,category:"副詞"},
+    {min:290,max:315,chapter:3,category:"動詞",isHonorific:true}
+  ];
+  if (n >= 316 && n <= 379) return {chapter:null, category:"", type:"idiom", isHonorific:false};
+  const found = ranges.find(range => n >= range.min && n <= range.max);
+  return found ? {chapter:found.chapter, category:found.category, type:"word", isHonorific:!!found.isHonorific} : null;
+}
+
+function convert(source) {
+  if (!Array.isArray(source)) throw new Error("変換元JSONの最上位は配列である必要があります。");
+  const valid = source.filter(item => item && typeof item === "object" && !(Number(item.id) === 0 && !String(item.word ?? "").trim()));
+  const idToUuid = new Map();
+  const warnings = [];
+  const warningCounts = { unknownCategory: 0, meaningMapping: 0, captions: 0, unclassified: 0, skipped: source.length - valid.length };
+
+  for (const item of valid) {
+    const oldId = item.id;
+    if (oldId === undefined || oldId === null || oldId === 0) {
+      warnings.push(`「${item.word || "(単語名なし)"}」: 元データのidがないか0です。関連語の参照先に注意してください。`);
+    } else if (idToUuid.has(String(oldId))) {
+      throw new Error(`変換元のid「${oldId}」が重複しています。重複IDを解消してから変換してください。`);
+    } else {
+      idToUuid.set(String(oldId), createUuid());
+    }
+  }
+
+  const converted = valid.map(item => {
+    const oldMeanings = Array.isArray(item.meaning) ? item.meaning : [];
+    const meanings = oldMeanings.map((meaning, index) => ({
+      order: Number.isFinite(Number(meaning.no)) ? Number(meaning.no) : index + 1,
+      text: String(meaning.text ?? ""),
+      acceptedAnswers: generateAnswers(meaning.text ?? "")
+    }));
+
+    const oldExamples = Array.isArray(item.example_sentences) ? item.example_sentences : [];
+    const exampleSentences = oldExamples
+      .filter(example => example && (String(example.origin ?? "").trim() || String(example.translation ?? "").trim() || String(example.help ?? example.helps ?? "").trim()))
+      .map(example => {
+        const origin = parseBlankText(example.origin ?? "");
+        const translation = parseBlankText(example.translation ?? "");
+        return {
+          // 意味が一つだけなら対応先を一意に決められる。複数ある場合は手動確認用に空配列。
+          meaningOrders: meanings.length === 1 ? [meanings[0].order] : [],
+          originalText: origin.originalText,
+          translation: translation.originalText,
+          explanation: String(example.help ?? example.helps ?? ""),
+          blanks: origin.blanks,
+          translationBlanks: translation.blanks
+        };
+      });
+
+    const inferred = inferMetadataFromNumber(item.id);
+    if (!inferred) {
+      warningCounts.unclassified++;
+      warnings.push(`「${item.word || item.id}」: 単語番号 ${item.id} は定義済み範囲外のため、章・品詞などを自動分類していません。`);
+    }
+    const sourceCategory = item.part_of_speech ?? "";
+    const category = inferred?.category ?? (sourceCategory ? normalizeCategory(sourceCategory) : "");
+    if (sourceCategory && inferred?.category && normalizeCategory(sourceCategory) !== inferred.category) {
+      warnings.push(`「${item.word || item.id}」: 旧データの品詞「${sourceCategory}」と番号範囲からの推定「${inferred.category}」が異なるため、番号範囲の推定を採用しました。`);
+    } else if (sourceCategory && !inferred?.category && category === "その他" && sourceCategory !== "その他") {
+      warningCounts.unknownCategory++;
+      warnings.push(`「${item.word || item.id}」: 品詞「${sourceCategory}」を「その他」に変換しました。`);
+    }
+    if (meanings.length > 1 && exampleSentences.length) {
+      warningCounts.meaningMapping += exampleSentences.length;
+    }
+    if (item.caption) {
+      warningCounts.captions++;
+      warnings.push(`「${item.word || item.id}」: captionの内容は変換先の標準項目にないため、変換結果には含めていません。内容を別途確認してください。`);
+    }
+
+    const relatedWords = (Array.isArray(item.related_words) ? item.related_words : [])
+      .map(oldRelatedId => idToUuid.get(String(oldRelatedId)))
+      .filter(Boolean);
+
+    return {
+      id: idToUuid.get(String(item.id)) ?? createUuid(),
+      number: item.id === undefined || item.id === null || item.id === 0 ? null : Number(item.id),
+      word: String(item.word ?? ""),
+      reading: String(item.reading ?? ""),
+      variant: null,
+      chapter: inferred?.chapter ?? null,
+      type: inferred?.type ?? "word",
+      isHonorific: inferred ? inferred.isHonorific : null,
+      partOfSpeech: {
+        category,
+        conjugation: String(item.Conjugation ?? "")
+      },
+      meanings,
+      exampleSentences,
+      tips: String(item.tips ?? ""),
+      relatedWords
+    };
+  });
+
+  return { converted, warnings, warningCounts, sourceCount: source.length, convertedCount: converted.length };
+}
+
+function showResult(result) {
+  const json = JSON.stringify(result.converted, null, 2);
+  $("output").value = json;
+  $("resultPanel").hidden = false;
+  const blankCount = result.converted.reduce((sum, word) => sum + word.exampleSentences.reduce((s, ex) => s + ex.blanks.length + ex.translationBlanks.length, 0), 0);
+  const exampleCount = result.converted.reduce((sum, word) => sum + word.exampleSentences.length, 0);
+  const meaningCount = result.converted.reduce((sum, word) => sum + word.meanings.length, 0);
+  $("stats").innerHTML = `
+    <div class="stat"><strong>${result.convertedCount}</strong><span>変換した単語</span></div>
+    <div class="stat"><strong>${meaningCount}</strong><span>意味データ</span></div>
+    <div class="stat"><strong>${exampleCount}</strong><span>例文</span></div>
+    <div class="stat"><strong>${blankCount}</strong><span>抽出した穴埋め</span></div>
+    <div class="stat"><strong>${result.warningCounts.skipped}</strong><span>空の雛形として除外</span></div>`;
+  const warningLines = [];
+  if (result.warningCounts.meaningMapping) {
+    warningLines.push(`<li>複数の意味を持つ単語の例文 ${result.warningCounts.meaningMapping} 件は、対応する意味番号を自動判定できないため <code>meaningOrders: []</code> にしています。エディタで確認してください。</li>`);
+  }
+  if (result.warningCounts.captions) warningLines.push(`<li>caption がある単語 ${result.warningCounts.captions} 件は、標準フォーマットに対応する項目がないため出力から除外しています。</li>`);
+  if (result.warnings.length) {
+    const extra = result.warnings.slice(0, 30).map(w => `<li>${escapeHtml(w)}</li>`).join("");
+    warningLines.push(extra);
+    if (result.warnings.length > 30) warningLines.push(`<li>ほか ${result.warnings.length - 30} 件の警告があります。</li>`);
+  }
+  $("warnings").innerHTML = warningLines.length
+    ? `<h3>確認が必要な項目</h3><ul class="warning-list">${[...new Set(warningLines)].join("")}</ul>`
+    : `<p class="ok">大きな変換上の警告はありません。</p>`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+$("file").addEventListener("change", async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  $("source").value = await file.text();
+  $("status").textContent = `${file.name} を読み込みました。`;
+  $("status").className = "status ok";
+});
+$("convert").addEventListener("click", () => {
+  try {
+    const source = JSON.parse($("source").value.replace(/^\uFEFF/, ""));
+    const result = convert(source);
+    showResult(result);
+    $("status").textContent = `${result.convertedCount} 件を変換しました。出力JSONを確認してダウンロードしてください。`;
+    $("status").className = "status ok";
+  } catch (error) {
+    $("resultPanel").hidden = true;
+    $("status").textContent = `変換できませんでした: ${error.message}`;
+    $("status").className = "status error";
+  }
+});
+$("clear").addEventListener("click", () => {
+  $("file").value = "";
+  $("source").value = "";
+  $("output").value = "";
+  $("resultPanel").hidden = true;
+  $("status").textContent = "";
+});
+$("download").addEventListener("click", () => {
+  const blob = new Blob([$("output").value], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "words-converted.json"; a.click();
+  URL.revokeObjectURL(url);
+});
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("output").value);
+    $("status").textContent = "変換後JSONをコピーしました。";
+    $("status").className = "status ok";
+  } catch {
+    $("output").focus(); $("output").select();
+    $("status").textContent = "自動コピーできませんでした。選択されたJSONを手動でコピーしてください。";
+    $("status").className = "status";
+  }
+});
+</script>
+</body>
+</html>
